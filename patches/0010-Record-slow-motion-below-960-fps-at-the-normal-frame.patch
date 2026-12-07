@@ -1,0 +1,64 @@
+From 9e458e315946a1694be45e304057233c5e9a7fba Mon Sep 17 00:00:00 2001
+From: Ashwin Devi Srinivasan <ashwin@ashds.dev>
+Date: Mon, 7 Dec 2026 09:18:06 +0400
+Subject: [PATCH 10/11] Record slow motion below 960 fps at the normal frame
+ rate
+
+MIUI writes 120 and 240 fps clips as real-time high frame rate files and
+leaves the slowdown to MIUI Gallery, so other galleries play them as
+normal video.
+
+Keep the 30 fps profile rate with the high capture rate, and drop audio
+for these modes. 960 fps is unchanged because its post-processing reads a
+real-time source.
+---
+ .../camera/module/video/RecorderController.smali       | 10 ++++++++++
+ .../camera/module/video/UserRecordSetting.smali        |  8 ++------
+ 2 files changed, 12 insertions(+), 6 deletions(-)
+
+diff --git a/smali/com/android/camera/module/video/RecorderController.smali b/smali/com/android/camera/module/video/RecorderController.smali
+index 0dcea68..793d4c9 100644
+--- a/smali/com/android/camera/module/video/RecorderController.smali
++++ b/smali/com/android/camera/module/video/RecorderController.smali
+@@ -2987,6 +2987,16 @@
+ 
+     if-nez v1, :cond_15
+ 
++    iget-object v1, v0, Lcom/android/camera/module/video/RecorderController;->mUserSetting:Lcom/android/camera/module/video/UserRecordSetting;
++
++    iget-object v1, v1, Lcom/android/camera/module/video/UserRecordSetting;->mSlowModeFps:Ljava/lang/String;
++
++    invoke-static {v1}, Lcom/android/camera/module/video/SlowMotionModule;->isFPS960(Ljava/lang/String;)Z
++
++    move-result v1
++
++    if-eqz v1, :cond_15
++
+     .line 80
+     iget-object v1, v0, Lcom/android/camera/module/video/RecorderController;->mUserSetting:Lcom/android/camera/module/video/UserRecordSetting;
+ 
+diff --git a/smali/com/android/camera/module/video/UserRecordSetting.smali b/smali/com/android/camera/module/video/UserRecordSetting.smali
+index ff0067a..ba14646 100644
+--- a/smali/com/android/camera/module/video/UserRecordSetting.smali
++++ b/smali/com/android/camera/module/video/UserRecordSetting.smali
+@@ -2854,18 +2854,14 @@
+     move-result v0
+ 
+     .line 2
+-    invoke-static {}, LOooO0O0/OooO0Oo/OooO00o/OooO00o;->o0OOOOoo()LOooO0O0/OooO0Oo/OooO00o/OooO00o;
+-
+-    move-result-object v1
++    iget-object v1, p0, Lcom/android/camera/module/video/UserRecordSetting;->mSlowModeFps:Ljava/lang/String;
+ 
+-    invoke-virtual {v1}, LOooO0O0/OooO0Oo/OooO00o/OooO00o;->o000OO0O()Z
++    invoke-static {v1}, Lcom/android/camera/module/video/SlowMotionModule;->isFPS960(Ljava/lang/String;)Z
+ 
+     move-result v1
+ 
+     const/4 v2, 0x1
+ 
+-    xor-int/2addr v1, v2
+-
+     .line 3
+     invoke-virtual {p0}, Lcom/android/camera/module/video/UserRecordSetting;->isNormalMode()Z
+ 
